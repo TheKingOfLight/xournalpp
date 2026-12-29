@@ -189,28 +189,30 @@ void UndoRedoHandler::addUndoAction(UndoActionPtr action) {
     // (excluding PDFs)" → "when drawing on last page" (EmptyLastPageAppendType::OnDrawOfLastPage) is on.
     Settings* settings = control->getSettings();
     if (settings->getEmptyLastPageAppend() == EmptyLastPageAppendType::OnDrawOfLastPage) {
-        /* Exclude actions for which this behavior is unwanted
-         * Reasons:
-         *  InsertDeletePageUndoAction: Deleating page can instantly add back
-         *  SwapUndoAction: It would just call itself
-         */
-        const std::string ignoredActions[2] = {"InsertDeletePageUndoAction", "SwapUndoAction"};
+        // Only execute on actions that add something to the last Page
+        const std::string usedActions[4] = {
+            "InsertUndoAction",
+            "InsertsUndoAction",
+            "AddUndoAction",
+            "MoveUndoAction"
+        };
         const std::string actionName = a.getClassName();
-        for (int i = 0; i < 2; i++)
-            if (actionName == ignoredActions[i])
+        for (size_t i = 0; i < std::size(usedActions); i++)
+            if (actionName == usedActions[i])
+            {
+                auto* doc = control->getDocument();
+                doc->lock_shared();
+                auto pdfPageCount = doc->getPdfPageCount();
+                auto lastPage = doc->getPageCount() - 1;
+                doc->unlock_shared();
+                if (pdfPageCount == 0) {
+                    auto currentPage = control->getCurrentPageNo();
+                    if (currentPage == lastPage) {
+                        control->insertNewPage(currentPage + 1, true);
+                    }
+                }
                 return;
-
-        auto* doc = control->getDocument();
-        doc->lock_shared();
-        auto pdfPageCount = doc->getPdfPageCount();
-        auto lastPage = doc->getPageCount() - 1;
-        doc->unlock_shared();
-        if (pdfPageCount == 0) {
-            auto currentPage = control->getCurrentPageNo();
-            if (currentPage == lastPage) {
-                control->insertNewPage(currentPage + 1, true);
             }
-        }
     }
 }
 
