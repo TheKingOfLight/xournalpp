@@ -189,7 +189,11 @@ void UndoRedoHandler::addUndoAction(UndoActionPtr action) {
     // (excluding PDFs)" → "when drawing on last page" (EmptyLastPageAppendType::OnDrawOfLastPage) is on.
     Settings* settings = control->getSettings();
     if (settings->getEmptyLastPageAppend() == EmptyLastPageAppendType::OnDrawOfLastPage) {
-        // Exclude actions for which this behavior is unwanted
+        /* Exclude actions for which this behavior is unwanted
+         * Reasons:
+         *  InsertDeletePageUndoAction: Deleating page can instantly add back
+         *  SwapUndoAction: It would just call itself
+         */
         const std::string ignoredActions[2] = {"InsertDeletePageUndoAction", "SwapUndoAction"};
         const std::string actionName = a.getClassName();
         for (int i = 0; i < 2; i++)
